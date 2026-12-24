@@ -1,0 +1,253 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum Role {
+  CUSTOMER
+  ADMIN
+  KITCHEN
+  DELIVERY
+}
+enum Status {
+  PLACED
+  CONFIRMED
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+model User {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  name String
+  email String @unique
+  passwordHash String
+  role Role @default(CUSTOMER)
+  orders Order[]
+  reservations Reservation[]
+  cart CartItem[]
+  addresses Address[]
+  reviews Review[]
+  notifications Notification[]
+  points LoyaltyPoints[]
+  staff RestaurantStaff[]
+  deliveries DeliveryAssignment[]
+}
+model Restaurant {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  name String
+  categories Category[]
+  items MenuItem[]
+  tables Table[]
+  orders Order[]
+  coupons Coupon[]
+  staff RestaurantStaff[]
+}
+model RestaurantStaff {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId String
+  restaurantId String
+  user User @relation(fields: [userId], references: [id])
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  @@unique([userId, restaurantId])
+}
+model Category {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  name String
+  restaurantId String
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  items MenuItem[]
+  @@unique([restaurantId, name])
+}
+model MenuItem {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  name String
+  price Int
+  veg Boolean
+  available Boolean @default(true)
+  categoryId String
+  restaurantId String
+  category Category @relation(fields: [categoryId], references: [id])
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  options FoodCustomization[]
+  cart CartItem[]
+  orderItems OrderItem[]
+  reviews Review[]
+}
+model FoodCustomization {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  itemId String
+  label String
+  extraPrice Int @default(0)
+  item MenuItem @relation(fields: [itemId], references: [id])
+}
+model CartItem {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId String
+  itemId String
+  qty Int
+  user User @relation(fields: [userId], references: [id])
+  item MenuItem @relation(fields: [itemId], references: [id])
+  @@unique([userId, itemId])
+}
+model Order {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId String
+  restaurantId String
+  status Status @default(PLACED)
+  total Int
+  note String?
+  user User @relation(fields: [userId], references: [id])
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  items OrderItem[]
+  history OrderStatusHistory[]
+  payment Payment?
+  delivery DeliveryAssignment?
+  @@index([restaurantId, status])
+}
+model OrderItem {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orderId String
+  itemId String
+  name String
+  price Int
+  qty Int
+  order Order @relation(fields: [orderId], references: [id])
+  item MenuItem @relation(fields: [itemId], references: [id])
+}
+model OrderStatusHistory {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orderId String
+  status Status
+  order Order @relation(fields: [orderId], references: [id])
+}
+model Payment {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orderId String @unique
+  amount Int
+  method String
+  status String @default("PENDING")
+  gatewayRef String? @unique
+  order Order @relation(fields: [orderId], references: [id])
+}
+model Table {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  number Int
+  seats Int
+  restaurantId String
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  reservations Reservation[]
+  qr QRCodeDetails?
+  @@unique([restaurantId, number])
+}
+model Reservation {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId String
+  tableId String
+  date String
+  slot String
+  guests Int
+  note String?
+  slotKey String? @unique
+  cancelledAt DateTime?
+  user User @relation(fields: [userId], references: [id])
+  table Table @relation(fields: [tableId], references: [id])
+}
+model Address {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId String
+  line String
+  phone String
+  user User @relation(fields: [userId], references: [id])
+}
+model Coupon {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  code String @unique
+  percent Int
+  minOrder Int
+  expiresAt DateTime
+  usageLimit Int
+  used Int @default(0)
+  restaurantId String
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+}
+model Review {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId String
+  itemId String
+  rating Int
+  text String
+  user User @relation(fields: [userId], references: [id])
+  item MenuItem @relation(fields: [itemId], references: [id])
+  @@unique([userId, itemId])
+}
+model Notification {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId String
+  message String
+  read Boolean @default(false)
+  user User @relation(fields: [userId], references: [id])
+}
+model LoyaltyPoints {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId String
+  points Int
+  reason String
+  user User @relation(fields: [userId], references: [id])
+}
+model DeliveryAssignment {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orderId String @unique
+  staffId String
+  status String @default("ASSIGNED")
+  order Order @relation(fields: [orderId], references: [id])
+  staff User @relation(fields: [staffId], references: [id])
+}
+model QRCodeDetails {
+  id String @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tableId String @unique
+  token String @unique
+  table Table @relation(fields: [tableId], references: [id])
+}
