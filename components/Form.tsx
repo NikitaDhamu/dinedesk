@@ -4,7 +4,8 @@ export default function Form({ url, fields, button }: { url: string; fields: [st
   const [msg, setMsg] = useState("");
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const body: Record<string, unknown> = Object.fromEntries(new FormData(e.currentTarget));
+    const body: Record<string, unknown> = {};
+    new FormData(e.currentTarget).forEach((value, name) => { body[name] = value; });
     if (body.guests) body.guests = Number(body.guests);
     const r = await fetch(url, { method: "POST", body: JSON.stringify(body) }), d = await r.json();
     setMsg(!r.ok ? d.error : d.table ? `Booked table ${d.table}` : "Account created. You can log in now.");
